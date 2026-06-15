@@ -120,6 +120,8 @@ router.post("/download/companiespanelinfo", (req, res, next) => {
         "," +
         obj.ymd_nyukyo +
         "," +
+        obj.ymd_end +
+        "," +
         obj.ymd_kaiyaku +
         "\r\n";
     });
