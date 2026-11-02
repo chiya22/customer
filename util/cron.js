@@ -505,27 +505,33 @@ const dlinfo = async (num) => {
   logger.info(`予約情報ダウンロード開始：${num}`);
 
   const addnum = num;
-  // (async () => {
-    const browser = await puppeteer.launch({ headless: true });
+  let browser;
+  try {
+    browser = await puppeteer.launch({ headless: true });
 
     let page = await browser.newPage();
 
     await page.goto(config.url.kanri, { waitUntil: "domcontentloaded" });
 
     // ログイン
+    const loginButtonSelector =
+      "body > table > tbody > tr > td > table > tbody > tr:nth-child(1) > td > form > table:nth-child(2) > tbody > tr > td:nth-child(2) > input";
+    const menuSelector =
+      "body > table > tbody > tr > td > table > tbody > tr > td > table:nth-child(2) > tbody > tr:nth-child(3) > td:nth-child(2) > input[type=image]:nth-child(6)";
+
     await page.type('input[name="in_office"]', config.login_id);
     await page.type('input[name="in_opassword"]', config.login_passwd);
-    await page.click(
-      "body > table > tbody > tr > td > table > tbody > tr:nth-child(1) > td > form > table:nth-child(2) > tbody > tr > td:nth-child(2) > input"
-    );
-
-    await page.waitForTimeout(1000);
-    // await page.waitForNavigation({waitUntil: 'domcontentloaded'});
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 30000 }),
+      page.click(loginButtonSelector),
+    ]);
 
     // 管理画面から「管理者メニュー」をクリック
-    const menu = await page.$(
-      "body > table > tbody > tr > td > table > tbody > tr > td > table:nth-child(2) > tbody > tr:nth-child(3) > td:nth-child(2) > input[type=image]:nth-child(6)"
-    );
+    await page.waitForSelector(menuSelector, { timeout: 30000 });
+    const menu = await page.$(menuSelector);
+    if (!menu) {
+      throw new Error("管理者メニューボタンが見つかりません");
+    }
     await menu.click();
 
     await page.waitForTimeout(2000);
@@ -534,26 +540,33 @@ const dlinfo = async (num) => {
     let newPage = await getNewPage(page);
 
     // パスワードの設定
+    const downloadMenuSelector =
+      "body > div:nth-child(3) > table > tbody > tr > th:nth-child(6) > img";
+    const yoyakuDownloadSelector =
+      "#inbody > div > div:nth-child(2) > div:nth-child(2) > div.waku_5 > img";
+
     await newPage.type(
       'input[name="in_managerpassword"]',
       config.login_passwd
     );
     const inputElement = await newPage.$("input[type=submit]");
-    await inputElement.click();
-
-    await newPage.waitForTimeout(2000);
+    if (!inputElement) {
+      throw new Error("管理者パスワード送信ボタンが見つかりません");
+    }
+    await Promise.all([
+      newPage.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => {}),
+      inputElement.click(),
+    ]);
 
     // 「ダウンロード」のクリック
-    await newPage.click(
-      "body > div:nth-child(3) > table > tbody > tr > th:nth-child(6) > img"
-    );
+    await newPage.waitForSelector(downloadMenuSelector, { timeout: 30000 });
+    await newPage.click(downloadMenuSelector);
 
     await newPage.waitForTimeout(2000);
 
     // 「予約情報ダウンロード」のクリック
-    await newPage.click(
-      "#inbody > div > div:nth-child(2) > div:nth-child(2) > div.waku_5 > img"
-    );
+    await newPage.waitForSelector(yoyakuDownloadSelector, { timeout: 30000 });
+    await newPage.click(yoyakuDownloadSelector);
 
     await newPage.waitForTimeout(2000);
 
@@ -631,25 +644,39 @@ const dlinfo = async (num) => {
       }
     }
 
-    await browser.close();
-
-    /**
-     * 新しく開いたページを取得
-     * @param {page} page もともと開いていたページ
-     * @returns {page} 別タブで開いたページ
-     */
-    async function getNewPage(page) {
-      const pageTarget = await page.target();
-      const newTarget = await browser.waitForTarget(
-        (target) => target.opener() === pageTarget
-      );
-      const newPage = await newTarget.page();
-      await newPage.waitForSelector("body");
-      return newPage;
+    logger.info(`予約情報ダウンロード終了：${num}`);
+  } catch (err) {
+    logger.error(`予約情報ダウンロードエラー：${num}：${err.message}`);
+    logger.error(err.stack);
+    throw err;
+  } finally {
+    if (browser) {
+      try {
+        await browser.close();
+      } catch (closeErr) {
+        logger.error(`ブラウザクローズエラー：${closeErr.message}`);
+      }
     }
-  // })();
+  }
 
-  logger.info(`予約情報ダウンロード終了：${num}`);
+  /**
+   * 新しく開いたページを取得
+   * @param {page} page もともと開いていたページ
+   * @returns {page} 別タブで開いたページ
+   */
+  async function getNewPage(page) {
+    const pageTarget = page.target();
+    const newTarget = await browser.waitForTarget(
+      (target) => target.opener() === pageTarget,
+      { timeout: 30000 }
+    );
+    const newPage = await newTarget.page();
+    if (!newPage) {
+      throw new Error("新しいページの取得に失敗しました");
+    }
+    await newPage.waitForSelector("body", { timeout: 30000 });
+    return newPage;
+  }
 };
 
 // ◆予約情報初期化
