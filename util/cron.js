@@ -80,8 +80,9 @@ const alertMishuKaigiMail = async () => {
 
   const targetYYYYMMDD = tool.getYYYYMMDD7dayAfter();
   const query =
-    'SELECT y.* FROM yoyakus y WHERE y.stat_shiharai <> "受" AND y.id_riyousha <> "00001" AND y.id_riyousha <> "10001"  AND y.ymd_riyou < ' +
-    targetYYYYMMDD +
+  'SELECT y.* FROM yoyakus y WHERE y.stat_shiharai <> "受" AND y.id_riyousha <> "10001"  AND y.ymd_riyou < ' +
+  // 'SELECT y.* FROM yoyakus y WHERE y.stat_shiharai <> "受" AND y.id_riyousha <> "00001" AND y.id_riyousha <> "10001"  AND y.ymd_riyou < ' +
+  targetYYYYMMDD +
     ' ORDER BY y.ymd_riyou, y.id_riyousha';
 
   const retObjYoyaku = await m_yoyaku.setSQL(query);
@@ -91,7 +92,25 @@ const alertMishuKaigiMail = async () => {
   retObjYoyaku.forEach((yoyaku) => {
     // 入居者でかつ、利用日が過去の場合
     if (yoyaku.nm_riyousha.indexOf("■") !== -1) {
-      content_nyukyo += `${tool.returndateWithslash(yoyaku.ymd_riyou)} | ${yoyaku.nm_riyousha}(${yoyaku.id_riyousha}) | ${yoyaku.nm_room} | ${yoyaku.time_yoyaku} | ${yoyaku.price.toLocaleString()} | ${tool.returnvalueWithoutNull(yoyaku.bikou)}\r\n`
+
+      // まちみらい千代田関連で会議室402を利用している場合は出力しない
+      // 00001：まちみらい千代田
+      // 00002：まちみらい千代田　有料
+      // 00003：まちみらい千代田　協働まちづくり総務グループ
+      // 00004：まちみらい千代田　産業まちづくりグループ
+      // 00005：まちみらい千代田　住宅まちづくりグループ
+      if (
+        ((yoyaku.id_riyousha = "00001") && ((yoyaku.nm_room= "会議室402") || (yoyaku.nm_room = "会議室401"))) ||
+        ((yoyaku.id_riyousha = "00002") && ((yoyaku.nm_room= "会議室402") || (yoyaku.nm_room = "会議室401"))) ||
+        ((yoyaku.id_riyousha = "00003") && ((yoyaku.nm_room= "会議室402") || (yoyaku.nm_room = "会議室401"))) ||
+        ((yoyaku.id_riyousha = "00004") && ((yoyaku.nm_room= "会議室402") || (yoyaku.nm_room = "会議室401"))) ||
+        ((yoyaku.id_riyousha = "00005") && ((yoyaku.nm_room= "会議室402") || (yoyaku.nm_room = "会議室401")))
+      )
+      {
+        // 追加しない
+      } else {
+        content_nyukyo += `${tool.returndateWithslash(yoyaku.ymd_riyou)} | ${yoyaku.nm_riyousha}(${yoyaku.id_riyousha}) | ${yoyaku.nm_room} | ${yoyaku.time_yoyaku} | ${yoyaku.price.toLocaleString()} | ${tool.returnvalueWithoutNull(yoyaku.bikou)}\r\n`
+      }
     } else {
       content += `${tool.returndateWithslash(yoyaku.ymd_riyou)} | ${yoyaku.nm_riyousha}(${yoyaku.id_riyousha}) | ${yoyaku.nm_room} | ${yoyaku.time_yoyaku} | ${yoyaku.price.toLocaleString()} | ${tool.returnvalueWithoutNull(yoyaku.bikou)}\r\n`
     }
@@ -111,7 +130,7 @@ const alertMishuKaigiMail = async () => {
 const alertYoyakuKanshiMail = async () => {
 
   let content = `会議室予約情報の監視結果の一覧となります。\r\n\r\n-----------------------------------------------------\r\n`;
-  content += `利用日 | 利用者(ID) | 会議室名 | 時間 | 金額 | 支払状況 | 備考\r\n`;
+  content += `利用日 | 支払状況 | 利用者(ID) | 会議室名 | 時間 | 金額 | 備考\r\n`;
 
   // 当日を設定
   const targetYYYYMMDD = tool.getYYYYMMDD(new Date());
@@ -123,7 +142,7 @@ const alertYoyakuKanshiMail = async () => {
   if (retObjCheckYoyaku) {
     // 予約情報の出力
     retObjCheckYoyaku.forEach((yoyaku) => {
-      content += `${tool.returndateWithslash(yoyaku.ymd_riyou)} | ${yoyaku.nm_riyousha}(${yoyaku.id_riyousha}) | ${yoyaku.nm_room} | ${yoyaku.time_yoyaku} | ${yoyaku.price.toLocaleString()} | ${tool.returnvalueWithoutNull(yoyaku.stat_shiharai)} | ${tool.returnvalueWithoutNull(yoyaku.bikou)}\r\n`
+      content += `${tool.returndateWithslash(yoyaku.ymd_riyou)} | 【${tool.returnvalueWithoutNull(yoyaku.stat_shiharai)}】 | ${yoyaku.nm_riyousha}(${yoyaku.id_riyousha}) | ${yoyaku.nm_room} | ${yoyaku.time_yoyaku} | ${yoyaku.price.toLocaleString()} | ${tool.returnvalueWithoutNull(yoyaku.bikou)}\r\n`
     })
   }          
   
@@ -338,10 +357,10 @@ const startcron = () => {
       // 15:登録日
       // 16:更新日
       // yyyy年mm月dd日　⇒　yyyymmdd
-      // const target_ymd_add = linecontents[15].slice(0, 4) + linecontents[15].slice(5, 7) + linecontents[15].slice(8, 10);
-      // const target_ymd_upd = linecontents[16] !== ''? linecontents[16].slice(0, 4) + linecontents[16].slice(5, 7) + linecontents[16].slice(8, 10):target_ymd_add;
-      const target_ymd_add = '20230710';
-      const target_ymd_upd = '20230710';
+      const target_ymd_add = linecontents[15].slice(0, 4) + linecontents[15].slice(5, 7) + linecontents[15].slice(8, 10);
+      const target_ymd_upd = linecontents[16] !== ''? linecontents[16].slice(0, 4) + linecontents[16].slice(5, 7) + linecontents[16].slice(8, 10):target_ymd_add;
+      // const target_ymd_add = '20230710';
+      // const target_ymd_upd = '20230710';
 
       let inObj = {};
       inObj.id = linecontents[12];
@@ -475,7 +494,7 @@ const startcron = () => {
     cron.schedule(config.cron.calcperyoyaku_4, () => {
       setPerInfo(4);
     });
-
+    
   };
 };
 

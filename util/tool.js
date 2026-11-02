@@ -370,6 +370,16 @@ const sleep = (ms) => {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+// 対象年月と基準日の月差を返す（年跨ぎ対応）
+// yyyymm_target: YYYYMM、yyyymmdd_current: YYYYMMDD または YYYYMM
+const diffMonths = (yyyymm_target, yyyymmdd_current) => {
+  const target = String(yyyymm_target);
+  const current = String(yyyymmdd_current);
+  const targetMonths = Number(target.slice(0, 4)) * 12 + Number(target.slice(4, 6));
+  const currentMonths = Number(current.slice(0, 4)) * 12 + Number(current.slice(4, 6));
+  return targetMonths - currentMonths;
+}
+
 module.exports = {
   returnvalue,
   returnvalueWithoutNull,
@@ -383,4 +393,5 @@ module.exports = {
   getYYYYMMDD7dayAfter,
   getYYYYMMDDBefore1Day,
   sleep,
+  diffMonths,
 };

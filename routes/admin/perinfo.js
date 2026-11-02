@@ -26,8 +26,8 @@ router.post("/recovery", security.authorize(), (req, res, next) => {
 
     const yyyymm_recovery = req.body.yyyymm_target;
     const yyyymm_current = tool.getYYYYMMDD(new Date());
-    const num = yyyymm_recovery - yyyymm_current.slice(0,6);
-    
+    const num = tool.diffMonths(yyyymm_recovery, yyyymm_current);
+
     await cron.dlinfo(num);
 
     await cron.clearYoyakuInfo(num);
