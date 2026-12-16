@@ -2,8 +2,7 @@ const passport = require("passport");
 const LocalStrategy = require("passport-local").Strategy;
 const hash = require("./hash.js").digest;
 
-const log4js = require("log4js");
-const logger = log4js.configure('./config/log4js-config.json').getLogger();
+const logger = require("./logger");
 
 const users = require("../model/users");
 

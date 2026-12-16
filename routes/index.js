@@ -4,8 +4,7 @@ const company = require('../model/companies');
 
 const router = express.Router();
 
-// const log4js = require("log4js");
-// const logger = log4js.configure('./config/log4js-config.json').getLogger();
+// const logger = require("../util/logger");
 
 //　◆認証画面の表示
 router.get('/login', function (req, res) {

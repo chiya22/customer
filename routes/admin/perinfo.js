@@ -1,8 +1,7 @@
 var express = require("express");
 var router = express.Router();
 
-const log4js = require("log4js");
-const logger = log4js.configure("./config/log4js-config.json").getLogger();
+const logger = require("../../util/logger");
 
 const security = require("../../util/security");
 const tool = require("../../util/tool");

@@ -1,6 +1,5 @@
 const knex = require("../db/knex.js").connect();
-const log4js = require("log4js");
-const logger = log4js.configure("./config/log4js-config.json").getLogger();
+const logger = require("../util/logger");
 
 const findAll = async () => {
     try {

@@ -1,6 +1,5 @@
 const config = require("../config/app.config");
-const log4js = require("log4js");
-const logger = log4js.configure("./config/log4js-config.json").getLogger();
+const logger = require("./logger");
 
 const cron = require("node-cron");
 

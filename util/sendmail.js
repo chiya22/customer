@@ -1,7 +1,6 @@
 const { Resend } = require("resend");
 
-const log4js = require("log4js");
-const logger = log4js.configure("./config/log4js-config.json").getLogger();
+const logger = require("./logger");
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
